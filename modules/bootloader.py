@@ -54,12 +54,32 @@ _MSE_WRAPPER_JS = """var MSEAudioWrapperModule=(()=>{var je=Object.definePropert
   `+a,""))}}[o0](...t){this._log(console.warn,t)}[Ue](...t){this._log(console.error,t)}};var vn=Wt;var H0="webm";var Q0="mp4a.40.2",qt="flac",Xt="vorbis",f0="opus",Hn="audio/",Nn=";codecs=",jt=Hn+"mp4"+Nn,pn=Hn+H0+Nn,tt="mse-audio-wrapper";var A=class s{constructor({name:t,contents:e=[],children:r=[]}){this._name=t,this._contents=e,this._children=r}static stringToByteArray(t){return[...t].map(e=>e.charCodeAt(0))}static getFloat64(t){let e=new Uint8Array(8);return new DataView(e.buffer).setFloat64(0,t),e}static getUint64(t){let e=new Uint8Array(8);return new DataView(e.buffer).setBigUint64(0,BigInt(t)),e}static getUint32(t){let e=new Uint8Array(4);return new DataView(e.buffer).setUint32(0,t),e}static getUint16(t){let e=new Uint8Array(2);return new DataView(e.buffer).setUint16(0,t),e}static getInt16(t){let e=new Uint8Array(2);return new DataView(e.buffer).setInt16(0,t),e}static*flatten(t){for(let e of t)Array.isArray(e)?yield*s.flatten(e):yield e}get contents(){let t=new Uint8Array(this.length),e=this._buildContents(),r=0;for(let n of s.flatten(e))typeof n!="object"?(t[r]=n,r++):(t.set(n,r),r+=n.length);return t}get length(){return this._buildLength()}_buildContents(){return[this._contents,...this._children.map(t=>t._buildContents())]}_buildLength(){let t;return Array.isArray(this._contents)?t=this._contents.reduce((e,r)=>e+(r.length===void 0?1:r.length),0):t=this._contents.length===void 0?1:this._contents.length,t+this._children.reduce((e,r)=>e+r.length,0)}addChild(t){this._children.push(t)}};var c=class extends A{constructor(t,{contents:e,children:r}={}){super({name:t,contents:e,children:r})}_buildContents(){return[...this._lengthBytes,...A.stringToByteArray(this._name),...super._buildContents()]}_buildLength(){return this._length||(this._length=4+this._name.length+super._buildLength(),this._lengthBytes=A.getUint32(this._length)),this._length}};var N0=class s extends A{constructor(t,{contents:e,tags:r}={}){super({name:t,contents:e,children:r})}static getLength(t){let e=A.getUint32(t);return e.every((r,n,o)=>r===0?(o[n]=128,!0):!1),e}_buildContents(){return[this._name,...this._lengthBytes,...super._buildContents()]}_buildLength(){if(!this._length){let t=super._buildLength();this._lengthBytes=s.getLength(t),this._length=1+t+this._lengthBytes.length}return this._length}addTag(t){this.addChild(t)}};var O0=class{constructor(t){this._codec=t}getCodecBox(t){switch(this._codec){case"mp3":return this.getMp4a(t,107);case Q0:return this.getMp4a(t,64);case f0:return this.getOpus(t);case qt:return this.getFlaC(t)}}getOpus(t){return new c("Opus",{contents:[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,t.channels,0,t.bitDepth,0,0,0,0,c.getUint16(t.sampleRate),0,0],children:[new c("dOps",{contents:[0,t.channels,c.getUint16(t.preSkip),c.getUint32(t.inputSampleRate),c.getInt16(t.outputGain),t.channelMappingFamily,t.channelMappingFamily!==0?[t.streamCount,t.coupledStreamCount,t.channelMappingTable]:[]]})]})}getFlaC(t){return new c("fLaC",{contents:[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,t.channels,0,t.bitDepth,0,0,0,0,c.getUint16(t.sampleRate),0,0],children:[new c("dfLa",{contents:[0,0,0,0,...t.streamInfo||[128,0,0,34,c.getUint16(t.blockSize),c.getUint16(t.blockSize),0,0,0,0,0,0,c.getUint32(t.sampleRate<<12|t.channels<<8|t.bitDepth-1<<4),0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]})]})}getMp4a(t,e){let r=new N0(4,{contents:[e,21,0,0,0,0,0,0,0,0,0,0,0]});return e===64&&r.addTag(new N0(5,{contents:t.audioSpecificConfig})),new c("mp4a",{contents:[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,t.channels,0,16,0,0,0,0,c.getUint16(t.sampleRate),0,0],children:[new c("esds",{contents:[0,0,0,0],children:[new N0(3,{contents:[0,1,0],tags:[r,new N0(6,{contents:2})]})]})]})}getInitializationSegment({header:t,samples:e}){return new A({children:[new c("ftyp",{contents:[c.stringToByteArray("iso5"),0,0,2,0,c.stringToByteArray("iso6mp41")]}),new c("moov",{children:[new c("mvhd",{contents:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,232,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2]}),new c("trak",{children:[new c("tkhd",{contents:[0,0,0,3,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,0,0,0,0,0,0,0,0,0,0,0]}),new c("mdia",{children:[new c("mdhd",{contents:[0,0,0,0,0,0,0,0,0,0,0,0,c.getUint32(t.sampleRate),0,0,0,0,85,196,0,0]}),new c("hdlr",{contents:[0,0,0,0,c.stringToByteArray("mhlr"),c.stringToByteArray("soun"),0,0,0,0,0,0,0,0,0,0,0,0,0]}),new c("minf",{children:[new c("stbl",{children:[new c("stsd",{contents:[0,0,0,0,0,0,0,1],children:[this.getCodecBox(t)]}),new c("stts",{contents:[0,0,0,0,0,0,0,0]}),new c("stsc",{contents:[0,0,0,0,0,0,0,0]}),new c("stsz",{contents:[0,0,0,0,0,0,0,0,0,0,0,0]}),new c("stco",{contents:[0,0,0,0,0,0,0,0]})]})]})]})]}),new c("mvex",{children:[new c("trex",{contents:[0,0,0,0,0,0,0,1,0,0,0,1,c.getUint32(e),0,0,0,0,0,0,0,0]})]})]})]}).contents}getSamplesPerFrame(t){return this._codec===Q0?t.map(({data:e,header:r})=>c.getUint32(e.length-r.length)):t.map(({data:e})=>c.getUint32(e.length))}getFrameData(t){return this._codec===Q0?t.map(({data:e,header:r})=>e.subarray(r.length)):t.map(({data:e})=>e)}getMediaSegment(t){return new A({children:[new c("moof",{children:[new c("mfhd",{contents:[0,0,0,0,0,0,0,0]}),new c("traf",{children:[new c("tfhd",{contents:[0,2,0,0,0,0,0,1]}),new c("tfdt",{contents:[0,0,0,0,0,0,0,0]}),new c("trun",{contents:[0,0,2,1,c.getUint32(t.length),c.getUint32(92+t.length*4),...this.getSamplesPerFrame(t)]})]})]}),new c("mdat",{contents:this.getFrameData(t)})]}).contents}};var On=(...s)=>s.flatMap(t=>{let e=[];for(let r=t.length;r>=0;r-=255)e.push(r>=255?255:r);return e}),Vn=(...s)=>{console.error(tt,s.reduce((t,e)=>t+`
   `+e,""))};var l=class s extends A{constructor(t,{contents:e,children:r,isUnknownLength:n=!1}={}){super({name:t,contents:e,children:r}),this._isUnknownLength=n}static getUintVariable(t){let e;if(t<127)e=[128|t];else if(t<16383)e=A.getUint16(t),e[0]|=64;else if(t<2097151)e=A.getUint32(t).subarray(1),e[0]|=32;else if(t<268435455)e=A.getUint32(t),e[0]|=16;else if(t<34359738367)e=A.getUint64(t).subarray(3),e[0]|=8;else if(t<4398046511103)e=A.getUint64(t).subarray(2),e[0]|=4;else if(t<562949953421311)e=A.getUint64(t).subarray(1),e[0]|=2;else if(t<72057594037927940)e=A.getUint64(t),e[0]|=1;else if(typeof t!="number"||isNaN(t))throw Vn(`EBML Variable integer must be a number, instead received ${t}`),new Error(tt+": Unable to encode WEBM");return e}_buildContents(){return[...this._name,...this._lengthBytes,...super._buildContents()]}_buildLength(){return this._length||(this._contentLength=super._buildLength(),this._lengthBytes=this._isUnknownLength?[1,255,255,255,255,255,255,255]:s.getUintVariable(this._contentLength),this._length=this._name.length+this._lengthBytes.length+this._contentLength),this._length}},g={AlphaMode:[83,192],AspectRatioType:[84,179],AttachedFile:[97,167],AttachmentLink:[116,70],Attachments:[25,65,164,105],Audio:[225],BitDepth:[98,100],BitsPerChannel:[85,178],Block:[161],BlockAddID:[238],BlockAdditional:[165],BlockAdditions:[117,161],BlockDuration:[155],BlockGroup:[160],BlockMore:[166],CbSubsamplingHorz:[85,181],CbSubsamplingVert:[85,182],Channels:[159],ChapCountry:[67,126],ChapLanguage:[67,124],ChapProcess:[105,68],ChapProcessCodecID:[105,85],ChapProcessCommand:[105,17],ChapProcessData:[105,51],ChapProcessPrivate:[69,13],ChapProcessTime:[105,34],ChapString:[133],ChapterAtom:[182],ChapterDisplay:[128],ChapterFlagEnabled:[69,152],ChapterFlagHidden:[152],ChapterPhysicalEquiv:[99,195],Chapters:[16,67,167,112],ChapterSegmentEditionUID:[110,188],ChapterSegmentUID:[110,103],ChapterStringUID:[86,84],ChapterTimeEnd:[146],ChapterTimeStart:[145],ChapterTrack:[143],ChapterTrackNumber:[137],ChapterTranslate:[105,36],ChapterTranslateCodec:[105,191],ChapterTranslateEditionUID:[105,252],ChapterTranslateID:[105,165],ChapterUID:[115,196],ChromaSitingHorz:[85,183],ChromaSitingVert:[85,184],ChromaSubsamplingHorz:[85,179],ChromaSubsamplingVert:[85,180],Cluster:[31,67,182,117],CodecDecodeAll:[170],CodecDelay:[86,170],CodecID:[134],CodecName:[37,134,136],CodecPrivate:[99,162],CodecState:[164],Colour:[85,176],ColourSpace:[46,181,36],ContentCompAlgo:[66,84],ContentCompression:[80,52],ContentCompSettings:[66,85],ContentEncAlgo:[71,225],ContentEncKeyID:[71,226],ContentEncoding:[98,64],ContentEncodingOrder:[80,49],ContentEncodings:[109,128],ContentEncodingScope:[80,50],ContentEncodingType:[80,51],ContentEncryption:[80,53],ContentSigAlgo:[71,229],ContentSigHashAlgo:[71,230],ContentSigKeyID:[71,228],ContentSignature:[71,227],CRC32:[191],CueBlockNumber:[83,120],CueClusterPosition:[241],CueCodecState:[234],CueDuration:[178],CuePoint:[187],CueReference:[219],CueRefTime:[150],CueRelativePosition:[240],Cues:[28,83,187,107],CueTime:[179],CueTrack:[247],CueTrackPositions:[183],DateUTC:[68,97],DefaultDecodedFieldDuration:[35,78,122],DefaultDuration:[35,227,131],DiscardPadding:[117,162],DisplayHeight:[84,186],DisplayUnit:[84,178],DisplayWidth:[84,176],DocType:[66,130],DocTypeReadVersion:[66,133],DocTypeVersion:[66,135],Duration:[68,137],EBML:[26,69,223,163],EBMLMaxIDLength:[66,242],EBMLMaxSizeLength:[66,243],EBMLReadVersion:[66,247],EBMLVersion:[66,134],EditionEntry:[69,185],EditionFlagDefault:[69,219],EditionFlagHidden:[69,189],EditionFlagOrdered:[69,221],EditionUID:[69,188],FieldOrder:[157],FileData:[70,92],FileDescription:[70,126],FileMimeType:[70,96],FileName:[70,110],FileUID:[70,174],FlagDefault:[136],FlagEnabled:[185],FlagForced:[85,170],FlagInterlaced:[154],FlagLacing:[156],Info:[21,73,169,102],LaceNumber:[204],Language:[34,181,156],LuminanceMax:[85,217],LuminanceMin:[85,218],MasteringMetadata:[85,208],MatrixCoefficients:[85,177],MaxBlockAdditionID:[85,238],MaxCache:[109,248],MaxCLL:[85,188],MaxFALL:[85,189],MinCache:[109,231],MuxingApp:[77,128],Name:[83,110],NextFilename:[62,131,187],NextUID:[62,185,35],OutputSamplingFrequency:[120,181],PixelCropBottom:[84,170],PixelCropLeft:[84,204],PixelCropRight:[84,221],PixelCropTop:[84,187],PixelHeight:[186],PixelWidth:[176],Position:[167],PrevFilename:[60,131,171],PrevSize:[171],PrevUID:[60,185,35],Primaries:[85,187],PrimaryBChromaticityX:[85,213],PrimaryBChromaticityY:[85,214],PrimaryGChromaticityX:[85,211],PrimaryGChromaticityY:[85,212],PrimaryRChromaticityX:[85,209],PrimaryRChromaticityY:[85,210],Range:[85,185],ReferenceBlock:[251],ReferencePriority:[250],SamplingFrequency:[181],Seek:[77,187],SeekHead:[17,77,155,116],SeekID:[83,171],SeekPosition:[83,172],SeekPreRoll:[86,187],Segment:[24,83,128,103],SegmentFamily:[68,68],SegmentFilename:[115,132],SegmentUID:[115,164],SilentTrackNumber:[88,215],SilentTracks:[88,84],SimpleBlock:[163],SimpleTag:[103,200],Slices:[142],StereoMode:[83,184],Tag:[115,115],TagAttachmentUID:[99,198],TagBinary:[68,133],TagChapterUID:[99,196],TagDefault:[68,132],TagEditionUID:[99,201],TagLanguage:[68,122],TagName:[69,163],Tags:[18,84,195,103],TagString:[68,135],TagTrackUID:[99,197],Targets:[99,192],TargetType:[99,202],TargetTypeValue:[104,202],Timestamp:[231],TimestampScale:[42,215,177],TimeSlice:[232],Title:[123,169],TrackCombinePlanes:[227],TrackEntry:[174],TrackJoinBlocks:[233],TrackJoinUID:[237],TrackNumber:[215],TrackOperation:[226],TrackOverlay:[111,171],TrackPlane:[228],TrackPlaneType:[230],TrackPlaneUID:[229],Tracks:[22,84,174,107],TrackTranslate:[102,36],TrackTranslateCodec:[102,191],TrackTranslateEditionUID:[102,252],TrackTranslateTrackID:[102,165],TrackType:[131],TrackUID:[115,197],TransferCharacteristics:[85,186],Video:[224],Void:[236],WhitePointChromaticityX:[85,215],WhitePointChromaticityY:[85,216],WritingApp:[87,65]};var yt=class{constructor(t){switch(t){case f0:{this._codecId="A_OPUS",this._getCodecSpecificTrack=e=>[new l(g.CodecDelay,{contents:l.getUint32(Math.round(e.preSkip*this._timestampScale))}),new l(g.SeekPreRoll,{contents:l.getUint32(Math.round(3840*this._timestampScale))}),new l(g.CodecPrivate,{contents:e.data})];break}case Xt:{this._codecId="A_VORBIS",this._getCodecSpecificTrack=e=>[new l(g.CodecPrivate,{contents:[2,On(e.data,e.vorbisComments),e.data,e.vorbisComments,e.vorbisSetup]})];break}}}getInitializationSegment({header:t}){return this._timestampScale=1e9/t.sampleRate,new A({children:[new l(g.EBML,{children:[new l(g.EBMLVersion,{contents:1}),new l(g.EBMLReadVersion,{contents:1}),new l(g.EBMLMaxIDLength,{contents:4}),new l(g.EBMLMaxSizeLength,{contents:8}),new l(g.DocType,{contents:l.stringToByteArray(H0)}),new l(g.DocTypeVersion,{contents:4}),new l(g.DocTypeReadVersion,{contents:2})]}),new l(g.Segment,{isUnknownLength:!0,children:[new l(g.Info,{children:[new l(g.TimestampScale,{contents:l.getUint32(Math.floor(this._timestampScale))}),new l(g.MuxingApp,{contents:l.stringToByteArray(tt)}),new l(g.WritingApp,{contents:l.stringToByteArray(tt)})]}),new l(g.Tracks,{children:[new l(g.TrackEntry,{children:[new l(g.TrackNumber,{contents:1}),new l(g.TrackUID,{contents:1}),new l(g.FlagLacing,{contents:0}),new l(g.CodecID,{contents:l.stringToByteArray(this._codecId)}),new l(g.TrackType,{contents:2}),new l(g.Audio,{children:[new l(g.Channels,{contents:t.channels}),new l(g.SamplingFrequency,{contents:l.getFloat64(t.sampleRate)}),new l(g.BitDepth,{contents:t.bitDepth})]}),...this._getCodecSpecificTrack(t)]})]})]})]}).contents}getMediaSegment(t){let e=t[0].totalSamples;return new l(g.Cluster,{children:[new l(g.Timestamp,{contents:l.getUintVariable(e)}),...t.map(({data:r,totalSamples:n})=>new l(g.SimpleBlock,{contents:[129,l.getInt16(n-e),128,r]}))]}).contents}};var fr=()=>{},br=(s,t=H0)=>{switch(s){case"mpeg":return`${jt}"${"mp3"}"`;case"aac":return`${jt}"${Q0}"`;case"flac":return`${jt}"${qt}"`;case"vorbis":return`${pn}"${Xt}"`;case"opus":return t===H0?`${pn}"${f0}"`:`${jt}"${f0}"`}},Jt=class{constructor(t,e={}){this._inputMimeType=t,this.PREFERRED_CONTAINER=e.preferredContainer||H0,this.MIN_FRAMES=e.minFramesPerSegment||4,this.MAX_FRAMES=e.maxFramesPerSegment||50,this.MIN_FRAMES_LENGTH=e.minBytesPerSegment||1022,this.MAX_SAMPLES_PER_SEGMENT=1/0,this._onMimeType=e.onMimeType||fr,e.codec&&(this._container=this._getContainer(e.codec),this._onMimeType(this._mimeType)),this._frames=[],this._codecParser=new vn(t,{onCodec:r=>{this._container=this._getContainer(r),this._onMimeType(this._mimeType)},onCodecUpdate:e.onCodecUpdate,enableLogging:e.enableLogging,enableFrameCRC32:!1})}get mimeType(){return this._mimeType}get inputMimeType(){return this._inputMimeType}*iterator(t){t.constructor===Uint8Array?yield*this._processFrames([...this._codecParser.parseChunk(t)].flatMap(e=>e.codecFrames||e)):Array.isArray(t)&&(yield*this._processFrames(t))}*_processFrames(t){if(this._frames.push(...t),this._frames.length){let e=this._groupFrames();if(e.length){this._sentInitialSegment||(this._sentInitialSegment=!0,yield this._container.getInitializationSegment(e[0][0]));for(let r of e)yield this._container.getMediaSegment(r)}}}_groupFrames(){let t=[[]],e=t[0],r=0;for(let n of this._frames)(e.length===this.MAX_FRAMES||r>=this.MAX_SAMPLES_PER_SEGMENT)&&(r=0,t.push(e=[])),e.push(n),r+=n.samples;return this._frames=e.length<this.MIN_FRAMES||e.reduce((n,o)=>n+o.data.length,0)<this.MIN_FRAMES_LENGTH?t.pop():[],t}_getContainer(t){switch(this._mimeType=br(t,this.PREFERRED_CONTAINER),t){case"mpeg":return new O0("mp3");case"aac":return new O0(Q0);case"flac":return new O0(qt);case"vorbis":return this.MAX_SAMPLES_PER_SEGMENT=32767,new yt(Xt);case"opus":return this.PREFERRED_CONTAINER===H0?(this.MAX_SAMPLES_PER_SEGMENT=32767,new yt(f0)):new O0(f0)}}};return jn(gr);})();"""
 
-BOOTLOADER_SCRIPT = """
-    <!-- SynapseFM Player Bootloader: mse-audio-wrapper (LGPL-3.0) -->
-    <script id="synapsefm-mse-wrapper">""" + _MSE_WRAPPER_JS + """</script>
-    <script id="synapsefm-player-bootloader" data-version="{version}">
+# Raw bootloader IIFE (no <script> tags). Reused by BOOTLOADER_SCRIPT
+# (inline injection into index.html) and build_live_bootstrap_code()
+# (execute-event installation into an already-loaded page).
+_BOOTLOADER_JS = """
     (function() {
         'use strict';
+
+        // Idempotence guard: exactly one bootloader instance may run per
+        // page, whether loaded from index.html or installed via the
+        // execute event into a live page. Stores the running version.
+        if (window.__synapsefmBoot) { return; }
+        window.__synapsefmBoot = (document.currentScript &&
+            document.currentScript.getAttribute('data-version')) ||
+            window.__synapsefmBootHint || 'unknown';
+
+        // Remove UI left behind by an older bootloader instance
+        try {
+            var staleWrap = document.getElementById('synapsefm-wrap');
+            if (staleWrap && staleWrap.parentNode) {
+                staleWrap.parentNode.removeChild(staleWrap);
+            }
+            var staleStyle = document.getElementById('synapsefm-player-styles');
+            if (staleStyle && staleStyle.parentNode) {
+                staleStyle.parentNode.removeChild(staleStyle);
+            }
+        } catch (e) {}
 
         // -- State -------------------------------------------------------
         var playerEl = null;
@@ -76,7 +96,14 @@ BOOTLOADER_SCRIPT = """
             if (!evt.data || typeof evt.data !== 'object') return;
 
             if (evt.data.type === 'synapsefm-ping') {
-                evt.source.postMessage({ type: 'synapsefm-pong' }, '*');
+                try {
+                    if (evt.source) {
+                        evt.source.postMessage({
+                            type: 'synapsefm-pong',
+                            version: window.__synapsefmBoot
+                        }, '*');
+                    }
+                } catch (e) {}
                 return;
             }
 
@@ -1056,9 +1083,53 @@ BOOTLOADER_SCRIPT = """
         }
 
     })();
-    </script>
+"""
+
+BOOTLOADER_SCRIPT = (
+    """
+    <!-- SynapseFM Player Bootloader: mse-audio-wrapper (LGPL-3.0) -->
+    <script id="synapsefm-mse-wrapper">"""
+    + _MSE_WRAPPER_JS
+    + """</script>
+    <script id="synapsefm-player-bootloader" data-version="{version}">"""
+    + _BOOTLOADER_JS
+    + """</script>
     <!-- /SynapseFM -->
 """
+)
+
+
+def build_live_bootstrap_code():
+    """Build JS for Open WebUI's execute event (__event_call__).
+
+    The code runs unsandboxed in the main page context as a function
+    body (top-level return is valid; var declarations are function-
+    scoped, so the bootloader IIFE resolves MSEAudioWrapperModule from
+    that shared scope).
+
+    It installs the bootloader into the live page when missing. This
+    repairs tabs that were loaded before index.html was (re-)patched
+    -- e.g. right after an Open WebUI update -- without a refresh.
+    Returns a status string to the caller via __event_call__.
+    """
+    version = _compute_bootloader_version()
+    return (
+        "try {\n"
+        "    if (window.__synapsefmBoot) {"
+        " return 'already-present:' + window.__synapsefmBoot; }\n"
+        # A page whose vendor global exists but has no __synapsefmBoot
+        # flag is running an older inline bootloader without the guard;
+        # do not install a second instance alongside it.
+        "    if (window.MSEAudioWrapperModule) {"
+        " return 'already-present:legacy'; }\n"
+        "    window.__synapsefmBootHint = '" + version + "';\n"
+        + _MSE_WRAPPER_JS
+        + "\n    window.MSEAudioWrapperModule = MSEAudioWrapperModule;\n"
+        + _BOOTLOADER_JS
+        + "\n    return 'installed:" + version + "';\n"
+        "} catch (e) {"
+        " return 'error:' + (e && e.message ? e.message : String(e)); }"
+    )
 
 
 def strip_bootloader(content):
@@ -1135,7 +1206,11 @@ def find_index_file():
 
 
 def _inject_bootloader(path):
-    """Write the bootloader into the given index.html file."""
+    """Write the bootloader into the given index.html file.
+
+    Returns (ok, reason) -- reason describes the failure when not ok.
+    """
+    import errno
     import logging
 
     version = _compute_bootloader_version()
@@ -1148,32 +1223,43 @@ def _inject_bootloader(path):
         # Strip any existing bootloader(s) first (handles upgrades
         # and the case where both old and new layouts are present)
         while BOOTLOADER_START in content:
-            content = strip_bootloader(content)
+            stripped = strip_bootloader(content)
+            if stripped == content:
+                break  # malformed remnant strip_bootloader can't parse
+            content = stripped
 
         if "</head>" not in content:
             logging.warning(
                 f"[SynapseFM] index.html found at {path} but "
                 "no </head> tag -- cannot inject bootloader"
             )
-            return False
+            return False, f"no </head> tag in {path}"
 
-        new_content = content.replace("</head>", script + "</head>")
+        new_content = content.replace("</head>", script + "</head>", 1)
         with open(path, "w", encoding="utf-8") as f:
             f.write(new_content)
         logging.info(
             f"[SynapseFM] Injected bootloader v{version} into {path}"
         )
-        return True
+        return True, ""
     except PermissionError:
         logging.warning(
             f"[SynapseFM] Permission denied writing to {path} -- "
             "bootloader not injected. Player will use iframe fallback."
         )
+        return False, f"permission denied writing {path}"
+    except OSError as e:
+        logging.warning(
+            f"[SynapseFM] Error injecting bootloader into {path}: {e}"
+        )
+        if getattr(e, "errno", None) == errno.EROFS:
+            return False, f"read-only filesystem at {path}"
+        return False, f"write error at {path}: {e}"
     except Exception as e:
         logging.warning(
             f"[SynapseFM] Error injecting bootloader into {path}: {e}"
         )
-    return False
+        return False, f"error at {path}: {e}"
 
 
 def _is_bootloader_current(path):
@@ -1190,9 +1276,15 @@ def _is_bootloader_current(path):
 
 
 def patch_frontend_index():
-    """Inject the SynapseFM bootloader into Open WebUI's index.html."""
+    """Inject the SynapseFM bootloader into Open WebUI's index.html.
+
+    Returns a status dict:
+        {"ok": bool, "action": "current"|"injected"|"failed"|"not-found",
+         "path": str|None, "reason": str, "version": str}
+    """
     import logging
 
+    version = _compute_bootloader_version()
     path = find_index_file()
     if not path:
         logging.warning(
@@ -1200,14 +1292,33 @@ def patch_frontend_index():
             "Player will use iframe fallback. "
             f"Searched: FRONTEND_BUILD_DIR env, open_webui.config, {INDEX_PATHS}"
         )
-        return
+        return {
+            "ok": False,
+            "action": "not-found",
+            "path": None,
+            "reason": "index.html not found (FRONTEND_BUILD_DIR, "
+                      "open_webui.config, default paths)",
+            "version": version,
+        }
 
     if _is_bootloader_current(path):
-        import logging
         logging.info(f"[SynapseFM] Bootloader already current in {path}")
-        return
+        return {
+            "ok": True,
+            "action": "current",
+            "path": path,
+            "reason": "",
+            "version": version,
+        }
 
-    _inject_bootloader(path)
+    ok, reason = _inject_bootloader(path)
+    return {
+        "ok": ok,
+        "action": "injected" if ok else "failed",
+        "path": path,
+        "reason": reason,
+        "version": version,
+    }
 
 
 def ensure_bootloader():
@@ -1221,11 +1332,8 @@ def ensure_bootloader():
 
     This is lightweight -- it only reads the file to check a version
     hash. The file is only written when injection is actually needed.
-    """
-    path = find_index_file()
-    if not path:
-        return
 
-    if not _is_bootloader_current(path):
-        _inject_bootloader(path)
+    Returns the same status dict as patch_frontend_index().
+    """
+    return patch_frontend_index()
 

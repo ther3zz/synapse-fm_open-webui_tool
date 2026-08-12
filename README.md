@@ -12,7 +12,7 @@ Stream live AI-generated radio from [Synapse-FM](https://synapse-fm.ai) directly
 - 🔄 **Station Switching** — Change stations without leaving the player
 - 📊 **Live Metadata** — Auto-refreshing track info with artist and style display
 - 🔒 **Secure** — HTTPS-only, encrypted credentials, zero PII exposure
-- 🔁 **Update-Resilient** — Player automatically re-injects after Open WebUI updates
+- 🔁 **Update-Resilient** — Player automatically re-injects after Open WebUI updates, even into already-open tabs (no page refresh required)
 
 ## Prerequisites
 
@@ -75,7 +75,8 @@ If you need to rotate your stream key (e.g., suspected compromise):
 | "Could not connect" | Check that Open WebUI can reach your SynapseFM URL |
 | "No stations available" | Ensure at least one station is enabled in SynapseFM |
 | No audio in player | Check browser console. Try clicking the play button |
-| Player disappeared after update | It will auto-reinject on next `play_station` call |
+| Player disappeared after update | It will auto-reinject on next `play_station` call — including into already-open tabs (no refresh needed) |
+| In-chat fallback player appears | Read the note above it (and browser console); enable the `debug_diagnostics` Valve to see injection status in chat replies |
 
 ## Architecture
 

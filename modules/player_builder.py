@@ -28,6 +28,7 @@ def build_player_html(
     synapsefm_url: str,
     stations_json: str = "[]",
     station_image: str = "",
+    boot_diag: Optional[dict] = None,
 ) -> str:
     """
     Build the complete HTML for the embedded audio player.
@@ -45,6 +46,8 @@ def build_player_html(
         now_playing_url: Base URL for now-playing polling
         synapsefm_url: Base URL for CSP directives
         stations_json: JSON-encoded array of {{id, name, genre}} for switcher
+        boot_diag: Optional bootloader status from the tool (injection
+            result + live-page install result) shown when falling back
 
     Returns:
         Complete HTML document string for Open WebUI's HTMLResponse.
@@ -60,6 +63,9 @@ def build_player_html(
         "stationImage": station_image,
         "nonce": uuid.uuid4().hex[:16],
     }).replace('</','<\\/')
+
+    # Diagnostic context for the fallback path (never sent to the parent)
+    boot_diag_json = json.dumps(boot_diag or {}).replace('</','<\\/')
 
     # The fallback player HTML (full iframe player for read-only deployments)
     fallback_html = _build_inner_player_html(
@@ -86,19 +92,43 @@ def build_player_html(
 <script>
 (function() {{
     var config = {config_json};
+    var bootDiag = {boot_diag_json};
     var fallbackHtml = {fallback_escaped};
     var responded = false;
+    var attempts = 0;
+    var MAX_ATTEMPTS = 9; // ~1.8s at 200ms intervals
+    var pingTimer = null;
+
+    // All ancestor windows (parent, grandparent, ... top). Cross-origin
+    // postMessage to ancestors is always permitted, so the handshake
+    // works no matter how deeply Open WebUI nests the tool embed.
+    var targets = [];
+    try {{
+        var w = window;
+        while (w.parent && w.parent !== w) {{
+            w = w.parent;
+            targets.push(w);
+        }}
+    }} catch (e) {{}}
+    if (!targets.length && window.parent) targets.push(window.parent);
 
     // Listen for pong from bootloader
     function onPong(evt) {{
+        if (responded) return;
         if (evt.data && evt.data.type === 'synapsefm-pong') {{
             responded = true;
+            if (pingTimer) clearInterval(pingTimer);
             window.removeEventListener('message', onPong);
-            // Bootloader is present -- send config via postMessage
-            window.parent.postMessage({{
-                type: 'synapsefm-play',
-                config: config
-            }}, '*');
+            // Bootloader is present -- send config to the window that answered
+            var target = evt.source || window.top || window.parent;
+            try {{
+                target.postMessage({{
+                    type: 'synapsefm-play',
+                    config: config
+                }}, '*');
+            }} catch (e) {{}}
+            console.log('[SynapseFM] bootloader v' + (evt.data.version || '?') +
+                ' answered after ' + attempts + ' ping(s)');
             // Show minimal confirmation in the iframe
             var msg = document.getElementById('sfm-msg');
             if (msg) msg.textContent = '\\uD83C\\uDFB5 Player started -- look for the floating player bar above.';
@@ -106,27 +136,57 @@ def build_player_html(
     }}
     window.addEventListener('message', onPong);
 
-    // Ping the bootloader
-    window.parent.postMessage({{ type: 'synapsefm-ping' }}, '*');
-
-    // If no pong within 300ms, fall back to full iframe player
-    setTimeout(function() {{
-        if (!responded) {{
-            window.removeEventListener('message', onPong);
-            // No bootloader -- load the full iframe player
-            var blob = new Blob([fallbackHtml], {{ type: 'text/html' }});
-            var url = URL.createObjectURL(blob);
-            var frame = document.createElement('iframe');
-            frame.src = url;
-            frame.allow = 'autoplay';
-            frame.style.cssText = 'width:100%;height:100%;border:none;display:block;';
-            document.body.style.height = '100%';
-            document.documentElement.style.height = '100%';
-            var msg = document.getElementById('sfm-msg');
-            if (msg) msg.style.display = 'none';
-            document.body.appendChild(frame);
+    function sendPing() {{
+        if (responded) return;
+        attempts++;
+        for (var i = 0; i < targets.length; i++) {{
+            try {{ targets[i].postMessage({{ type: 'synapsefm-ping' }}, '*'); }} catch (e) {{}}
         }}
-    }}, 300);
+        if (attempts >= MAX_ATTEMPTS) {{
+            clearInterval(pingTimer);
+            // Grace period for a pong still in flight from the last ping
+            setTimeout(fallBack, 250);
+        }}
+    }}
+
+    // No pong after all retries -- fall back to full iframe player
+    function fallBack() {{
+        if (responded) return;
+        responded = true;
+        window.removeEventListener('message', onPong);
+        console.log('[SynapseFM] no pong after ' + attempts + ' ping(s) to ' +
+            targets.length + ' ancestor window(s); using in-chat fallback player.',
+            bootDiag);
+        var blob = new Blob([fallbackHtml], {{ type: 'text/html' }});
+        var url = URL.createObjectURL(blob);
+        var frame = document.createElement('iframe');
+        frame.src = url;
+        frame.allow = 'autoplay';
+        frame.style.cssText = 'width:100%;height:calc(100% - 20px);border:none;display:block;';
+        document.body.style.height = '100%';
+        document.documentElement.style.height = '100%';
+        var msg = document.getElementById('sfm-msg');
+        if (msg) {{
+            var note;
+            if (bootDiag.live && bootDiag.live.indexOf('installed') === 0) {{
+                note = 'Floating player installed but not responding -- refresh the page if this persists.';
+            }} else if (bootDiag.injected) {{
+                note = 'Refresh the page to enable the floating player.';
+            }} else if (bootDiag.reason) {{
+                note = 'Floating player unavailable: ' + bootDiag.reason;
+            }} else {{
+                note = 'Floating player unavailable -- using embedded player.';
+            }}
+            msg.textContent = note;
+            msg.style.cssText = 'font-family:-apple-system,BlinkMacSystemFont,sans-serif;' +
+                'font-size:11px;color:#a1a1aa;padding:3px 8px;text-align:center;' +
+                'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        }}
+        document.body.appendChild(frame);
+    }}
+
+    sendPing();
+    pingTimer = setInterval(sendPing, 200);
 }})();
 </script>
 </body>

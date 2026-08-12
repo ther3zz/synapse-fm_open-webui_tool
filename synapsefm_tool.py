@@ -4,7 +4,7 @@ description: Stream live AI-generated radio from Synapse-FM directly in your Ope
 author: ther3zz
 author_url: https://github.com/ther3zz
 git_url: https://github.com/ther3zz/synapse-fm_open-webui_tool.git
-version: 1.0.0
+version: 1.1.0
 license: MIT
 """
 
@@ -248,7 +248,11 @@ except ImportError:
 
 # --- BEGIN MODULE: bootloader ---
 try:
-    from modules.bootloader import patch_frontend_index, ensure_bootloader
+    from modules.bootloader import (
+        patch_frontend_index,
+        ensure_bootloader,
+        build_live_bootstrap_code,
+    )
 except ImportError:
     raise ImportError(
         "bootloader module not found. "
@@ -291,6 +295,10 @@ class Tools:
             ge=1,
             le=50,
         )
+        debug_diagnostics: bool = Field(
+            default=False,
+            description="Append bootloader injection status to playback replies (troubleshooting)",
+        )
 
 
     def __init__(self):
@@ -298,11 +306,19 @@ class Tools:
         self._client: Optional[SynapseFMClient] = None
         self._stations_cache: Optional[list] = None
 
-        # Inject persistent player bootloader into Open WebUI's index.html
+        # Inject persistent player bootloader into Open WebUI's index.html.
+        # Status is kept (not raised) so a failure never breaks tool load;
+        # play_station() surfaces it to the user via the fallback UI.
         try:
-            patch_frontend_index()
-        except Exception:
-            pass  # Fail silently — fallback iframe player will be used
+            self._boot_status = patch_frontend_index()
+        except Exception as e:
+            self._boot_status = {
+                "ok": False,
+                "action": "failed",
+                "path": None,
+                "reason": f"init error: {e}",
+                "version": "",
+            }
 
     def _get_client(self) -> SynapseFMClient:
         """Get or create the HTTP client. Recreated if Valves change."""
@@ -432,7 +448,12 @@ class Tools:
 
     # ── Tool: play_station ─────────────────────────────────────────────────
 
-    async def play_station(self, station: str) -> tuple:
+    async def play_station(
+        self,
+        station: str,
+        __event_call__=None,
+        __event_emitter__=None,
+    ) -> tuple:
         """
         Start playing a SynapseFM radio station in an embedded player.
         Provide the station name (or part of it) to start listening.
@@ -449,9 +470,46 @@ class Tools:
         # Survives Open WebUI updates (which replace index.html) and
         # tool upgrades (version hash mismatch triggers re-injection).
         try:
-            ensure_bootloader()
-        except Exception:
-            pass  # Non-fatal — iframe fallback will be used
+            boot_status = ensure_bootloader()
+        except Exception as e:
+            boot_status = {
+                "ok": False,
+                "action": "failed",
+                "path": None,
+                "reason": f"error: {e}",
+                "version": "",
+            }
+        self._boot_status = boot_status
+
+        # Repair the live page. A tab loaded before index.html was
+        # (re-)patched — e.g. right after an Open WebUI update — has no
+        # bootloader until refresh. Open WebUI's execute event runs JS
+        # in the main page context, so install it there right now.
+        # Non-fatal: older Open WebUI versions don't pass __event_call__.
+        live_status = "unavailable"
+        if __event_call__ is not None:
+            try:
+                import asyncio
+                result = await asyncio.wait_for(
+                    __event_call__({
+                        "type": "execute",
+                        "data": {"code": build_live_bootstrap_code()},
+                    }),
+                    timeout=5,
+                )
+                live_status = str(result)[:80] if result is not None else "no-result"
+            except asyncio.TimeoutError:
+                live_status = "timeout"
+            except Exception as e:
+                live_status = f"error: {e}"[:80]
+
+        # Compact diagnostics for the iframe (shown only on fallback)
+        boot_diag = {
+            "injected": bool(boot_status.get("ok")),
+            "action": boot_status.get("action", ""),
+            "reason": str(boot_status.get("reason", ""))[:120],
+            "live": live_status,
+        }
 
         try:
             station_id, station_data = await self._resolve_station_id(station)
@@ -489,6 +547,7 @@ class Tools:
                 synapsefm_url=client._base_url,
                 stations_json=json.dumps(switcher_stations),
                 station_image=html_station.get("image", ""),
+                boot_diag=boot_diag,
             )
 
             html_response = HTMLResponse(
@@ -504,6 +563,12 @@ class Tools:
                 f"The audio player has been opened in the chat. "
                 f"Press play to start listening."
             )
+            if self.valves.debug_diagnostics:
+                llm_message += (
+                    f"\n\n_diagnostic: index.html {boot_diag['action']}"
+                    + (f" ({boot_diag['reason']})" if boot_diag["reason"] else "")
+                    + f"; live page: {boot_diag['live']}_"
+                )
 
             return (html_response, llm_message)
 
