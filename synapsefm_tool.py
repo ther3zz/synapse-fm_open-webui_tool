@@ -4,7 +4,7 @@ description: Stream live AI-generated radio from Synapse-FM directly in your Ope
 author: ther3zz
 author_url: https://github.com/ther3zz
 git_url: https://github.com/ther3zz/synapse-fm_open-webui_tool.git
-version: 1.1.0
+version: 1.1.1
 license: MIT
 """
 

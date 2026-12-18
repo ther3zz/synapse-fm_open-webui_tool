@@ -80,10 +80,14 @@ def build_player_html(
     )
     fallback_escaped = json.dumps(fallback_html).replace('</','<\\/')
 
-    # Bootstrap: tries postMessage first, falls back to blob URL iframe
+    # Bootstrap: tries postMessage first, falls back to blob URL iframe.
+    # color-scheme "light dark" (here and in the inner player) keeps the
+    # iframe transparent: Open WebUI >= 0.14.1 sets color-scheme on the
+    # embed iframe, and browsers paint an opaque white canvas behind any
+    # embedded document whose color scheme differs from its iframe's.
     return f"""<!DOCTYPE html>
 <html>
-<head><meta charset="UTF-8"></head>
+<head><meta charset="UTF-8"><meta name="color-scheme" content="light dark"></head>
 <body style="margin:0;padding:0;overflow:hidden;background:transparent">
 <div id="sfm-msg" style="font-family:-apple-system,BlinkMacSystemFont,sans-serif;
   font-size:13px;color:#a1a1aa;padding:12px;text-align:center">
@@ -208,6 +212,7 @@ def _build_inner_player_html(
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'none';
